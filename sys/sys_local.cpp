@@ -134,7 +134,7 @@ sysEvent_t idSysLocal::GenerateMouseMoveEvent( int deltax, int deltay ) {
 // SM: Added function to get CPU info
 void idSysLocal::GetCPUInfo( idStr& outVendor, idStr& outBrand )
 {
-#if WIN32
+#if defined(WIN32) && defined(_M_X86)
 	int cpuInfo[4] = { -1, -1, -1, -1 };
 
 	__cpuid( cpuInfo, 0 );
@@ -164,6 +164,9 @@ void idSysLocal::GetCPUInfo( idStr& outVendor, idStr& outBrand )
 		}
 	}
 	outBrand = brand;
+#elif defined(_M_ARM64)
+	outVendor = "Generic";
+	outBrand = "ARM64 Processor";
 #endif
 }
 

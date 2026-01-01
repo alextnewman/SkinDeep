@@ -2737,12 +2737,14 @@ idCommonLocal::InitSIMD
 void idCommonLocal::InitSIMD( void ) {
 
 	//3-25-2025: when we initialize OpenGL it calls wglChoosePixelFormat which ultimately calls some functions in the dll that do require SSE 4.1
+#if !(defined _M_ARM64) // ARM64 is modern as fuck 
 	if (SDL_HasSSE41() == SDL_FALSE)
 	{
 		idStr errorMsg = idStr::Format("Skin Deep requires a CPU that supports SSE4.1 or higher.\n\n- Please ensure your CPU supports SSE4.1 or higher.\n- If your computer has multiple video cards, please ensure it is using its dedicated video card (not the integrated video card).\n\nExiting now.");
 		MessageBox(NULL, errorMsg.c_str(), "Fatal Error", MB_OK | MB_ICONERROR);
 		exit(1);
 	}
+#endif
 
 	idSIMD::InitProcessor( "doom", com_forceGenericSIMD.GetBool() );
 	com_forceGenericSIMD.ClearModified();

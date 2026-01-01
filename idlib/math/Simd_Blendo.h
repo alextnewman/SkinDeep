@@ -28,7 +28,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "idlib/math/Simd.h"
 #include "idlib/math/Math.h"
 
-#include <immintrin.h>
+#include <intrin.h>
 
 #ifdef _WIN32
 #define SIMD_VPCALL __fastcall

@@ -116,7 +116,7 @@ void idListWindow::WriteToSaveGame( idSaveGame *savefile ) const
 	for (int idx = 0; idx < iconMaterials.Num(); idx++)
 	{
 		idStr outKey;
-		const idMaterial* outVal;
+		const idMaterial* outVal = NULL;
 		iconMaterials.GetIndex( idx, &outKey, &outVal);
 
 		savefile->WriteString( outKey );

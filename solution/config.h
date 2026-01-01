@@ -2,7 +2,11 @@
 #define __DOOM3_CONFIG_H__
 
 #define BUILD_OS				"windows"
+#if defined(_M_X64)
 #define BUILD_CPU				"amd64"
+#elif defined(_M_ARM64)
+#define BUILD_CPU				"arm64"
+#endif
 
 #define BUILD_LIBRARY_SUFFIX	".dll"
 
