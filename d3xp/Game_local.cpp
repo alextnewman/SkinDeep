@@ -6509,7 +6509,7 @@ void idGameLocal::GetMapLoadingGUI( char gui[ MAX_STRING_CHARS ] ) { }
 
 idStr idGameLocal::GetDLLVersionString()
 {
-	return idStr::Format( "%s %s %s", CMAKE_INTDIR, __DATE__, __TIME__ );
+	return idStr::Format( "%s %s", __DATE__, __TIME__ );
 }
 
 bool idGameLocal::PrecacheModel(idEntity *ent, const char *modelDef)
@@ -6827,7 +6827,7 @@ idEntity* idGameLocal::DoParticleAng(const char* particleName, idVec3 position, 
 			idleSmoke->PostEventMS(&EV_Remove, 5000);
 		}
 
-		idleSmoke->PostEventMS(&EV_Activate, 0, NULL);
+		idleSmoke->PostEventMS(&EV_Activate, 0, idEventArg{});
 		return idleSmoke;
 	}
 
@@ -6862,7 +6862,7 @@ idEntity * idGameLocal::DoParticle(const char *particleName, idVec3 position, id
 			idleSmoke->PostEventMS(&EV_Remove, 5000);
 		}
 
-		idleSmoke->PostEventMS(&EV_Activate, 0, NULL);
+		idleSmoke->PostEventMS(&EV_Activate, 0, idEventArg{});
 		return idleSmoke;
 	}
 
@@ -7797,8 +7797,8 @@ bool idGameLocal::DoOriginContainmentCheck(idEntity *ent)
 	{
 #ifdef _DEBUG
 		gameRenderWorld->DebugArrow(colorRed, ent->GetPhysics()->GetOrigin(), ent->GetPhysics()->GetAbsBounds().GetCenter(), 4, 60000);
-		gameRenderWorld->DrawTextA(va("%s", ent->GetName()), ent->GetPhysics()->GetAbsBounds().GetCenter() + idVec3(0, 0, 6), .12f, colorRed, mat3_default, 1, 60000);
-		gameRenderWorld->DrawTextA("origin is outside of brush.", ent->GetPhysics()->GetAbsBounds().GetCenter() + idVec3(0, 0, 2), .12f, colorRed, mat3_default, 1, 60000);
+		gameRenderWorld->DrawText(va("%s", ent->GetName()), ent->GetPhysics()->GetAbsBounds().GetCenter() + idVec3(0, 0, 6), .12f, colorRed, mat3_default, 1, 60000);
+		gameRenderWorld->DrawText("origin is outside of brush.", ent->GetPhysics()->GetAbsBounds().GetCenter() + idVec3(0, 0, 2), .12f, colorRed, mat3_default, 1, 60000);
 #endif
 		return false;
 	}
@@ -8231,7 +8231,7 @@ void idGameLocal::AddSubtitle( idStr speakerName, idStr text, int durationMS)
 	if (subCount > 1)
 	{
 		idSubtitleItem& otherItem = GetSubtitleSlot(1);
-		newSub.expirationTime = max(newSub.expirationTime, otherItem.expirationTime + fadeTimeMS);
+		newSub.expirationTime = Max(newSub.expirationTime, otherItem.expirationTime + fadeTimeMS);
 	}
 
 	//gameLocal.GetLocalPlayer()->hud->SetStateString(va("subtitle%d_text", availableIdx), text);

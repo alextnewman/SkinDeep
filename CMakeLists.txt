@@ -30,7 +30,7 @@ endif()
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/sys/cmake")
 set(CMAKE_SKIP_RPATH ON CACHE BOOL "Skip RPATH" FORCE)
 
-set(DHEWM3BINARY "dhewm3")
+set(DHEWM3BINARY "skindeep")
 
 include(CheckCXXCompilerFlag)
 include(GNUInstallDirs OPTIONAL RESULT_VARIABLE GNUINSTALLDIRS)
@@ -40,6 +40,7 @@ option(D3XP			"Build the d3xp game code" ON)
 option(DEDICATED	"Build the dedicated server" OFF)
 option(ONATIVE		"Optimize for the host CPU" OFF)
 option(SDL2			"Use SDL2 instead of SDL1.2" ON)
+option(STEAM		"Build for Steam (blendo)" OFF)
 
 if(NOT CMAKE_SYSTEM_PROCESSOR)
 	message(FATAL_ERROR "No target CPU architecture set")
@@ -109,7 +110,7 @@ include_directories(${VORBISFILE_INCLUDE_DIR})
 find_package(OpenAL REQUIRED)
 include_directories(${OPENAL_INCLUDE_DIR})
 
-if(NOT AROS)
+if(NOT APPLE AND NOT AROS)
 	find_package(X11 REQUIRED)
 	include_directories(${X11_INCLUDE_DIR})
 endif()
@@ -142,8 +143,11 @@ else()
 	set(CURL_LIBRARY "")
 endif()
 
+# this codebase now uses C++20
+set(CMAKE_CXX_STANDARD 20)
+
 # compiler specific flags
-if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
+if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID MATCHES "Clang")
 	add_compile_options(-pipe)
 	add_compile_options(-Wall)
 
@@ -177,6 +181,7 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
 	add_compile_options(-Wno-sign-compare)
 	add_compile_options(-Wno-switch)
 	add_compile_options(-Wno-format-security)
+	add_compile_options(-Wno-deprecated-declarations) #shit's old, yo
 
 	CHECK_CXX_COMPILER_FLAG("-Woverloaded-virtual" cxx_has_Woverload_virtual)
 	if(cxx_has_Woverload_virtual)
@@ -188,7 +193,7 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
 		add_definitions(-DIOAPI_NO_64)
 	elseif(APPLE)
 		add_definitions(-DMACOS_X=1)
-
+		
 		if(cpu STREQUAL "x86_64")
 			add_compile_options(-arch x86_64 -mmacosx-version-min=10.6)
 			set(ldflags "${ldflags} -arch x86_64 -mmacosx-version-min=10.6")
@@ -210,6 +215,9 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
 
 			add_compile_options(-mmacosx-version-min=10.4)
 			set(ldflags "${ldflags} -mmacosx-version-min=10.4")
+		elseif(cpu STREQUAL "arm64")
+			add_compile_options(-arch arm64)
+			set(ldflags "${ldflags} -arch arm64")
 		else()
 			message(FATAL_ERROR "Unsupported CPU architecture for OSX")
 		endif()
@@ -237,6 +245,15 @@ elseif(MSVC)
 	set(CMAKE_C_FLAGS_MINSIZEREL "/Ox /Oy /Os /MD")
 else()
 	message(FATAL_ERROR "Unsupported compiler")
+endif()
+
+if (NOT STEAM)
+	add_definitions(-DNOSTEAM)
+endif()
+
+#blendo uses these globally?
+if (D3XP)
+	add_definitions(-D_D3XP)
 endif()
 
 set(CMAKE_CXX_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
@@ -298,6 +315,9 @@ endif()
 
 set(src_renderer
 	renderer/Cinematic.cpp
+	renderer/draw_common.cpp
+	renderer/draw_glsl.cpp
+	renderer/Font.cpp
 	renderer/GuiModel.cpp
 	renderer/Image_files.cpp
 	renderer/Image_init.cpp
@@ -307,12 +327,8 @@ set(src_renderer
 	renderer/Interaction.cpp
 	renderer/Material.cpp
 	renderer/MegaTexture.cpp
-	renderer/Model.cpp
-	renderer/ModelDecal.cpp
-	renderer/ModelManager.cpp
-	renderer/ModelOverlay.cpp
-	renderer/Model_beam.cpp
 	renderer/Model_ase.cpp
+	renderer/Model_beam.cpp
 	renderer/Model_liquid.cpp
 	renderer/Model_lwo.cpp
 	renderer/Model_ma.cpp
@@ -320,16 +336,18 @@ set(src_renderer
 	renderer/Model_md5.cpp
 	renderer/Model_prt.cpp
 	renderer/Model_sprite.cpp
+	renderer/Model.cpp
+	renderer/ModelDecal.cpp
+	renderer/ModelManager.cpp
+	renderer/ModelOverlay.cpp
 	renderer/RenderEntity.cpp
-	renderer/RenderSystem.cpp
 	renderer/RenderSystem_init.cpp
-	renderer/RenderWorld.cpp
+	renderer/RenderSystem.cpp
 	renderer/RenderWorld_demo.cpp
 	renderer/RenderWorld_load.cpp
 	renderer/RenderWorld_portals.cpp
-	renderer/VertexCache.cpp
-	renderer/draw_arb2.cpp
-	renderer/draw_common.cpp
+	renderer/RenderWorld.cpp
+	renderer/ShaderGL.cpp
 	renderer/tr_backend.cpp
 	renderer/tr_deform.cpp
 	renderer/tr_font.cpp
@@ -347,6 +365,7 @@ set(src_renderer
 	renderer/tr_trace.cpp
 	renderer/tr_trisurf.cpp
 	renderer/tr_turboshadow.cpp
+	renderer/VertexCache.cpp
 )
 
 set(src_framework
@@ -453,10 +472,12 @@ set(src_ui
 	ui/ChoiceWindow.cpp
 	ui/DeviceContext.cpp
 	ui/EditWindow.cpp
+	ui/FeedAlertWindow.cpp
 	ui/FieldWindow.cpp
 	ui/GameBearShootWindow.cpp
 	ui/GameBustOutWindow.cpp
 	ui/GameSSDWindow.cpp
+	ui/GameWindow.cpp
 	ui/GuiScript.cpp
 	ui/ListGUI.cpp
 	ui/ListWindow.cpp
@@ -526,77 +547,237 @@ set(src_idlib
 )
 
 set(src_d3xp
-	d3xp/AF.cpp
-	d3xp/AFEntity.cpp
-	d3xp/Actor.cpp
-	d3xp/Camera.cpp
-	d3xp/Entity.cpp
-	d3xp/BrittleFracture.cpp
-	d3xp/Fx.cpp
-	d3xp/GameEdit.cpp
-	d3xp/Game_local.cpp
-	d3xp/Game_network.cpp
-	d3xp/Item.cpp
-	d3xp/IK.cpp
-	d3xp/Light.cpp
-	d3xp/Misc.cpp
-	d3xp/Mover.cpp
-	d3xp/Moveable.cpp
-	d3xp/MultiplayerGame.cpp
-	d3xp/Player.cpp
-	d3xp/PlayerIcon.cpp
-	d3xp/PlayerView.cpp
-	d3xp/Projectile.cpp
-	d3xp/Pvs.cpp
-	d3xp/SecurityCamera.cpp
-	d3xp/SmokeParticles.cpp
-	d3xp/Sound.cpp
-	d3xp/Target.cpp
-	d3xp/Trigger.cpp
-	d3xp/Weapon.cpp
-	d3xp/WorldSpawn.cpp
-	d3xp/ai/AAS.cpp
-	d3xp/ai/AAS_debug.cpp
-	d3xp/ai/AAS_pathing.cpp
-	d3xp/ai/AAS_routing.cpp
-	d3xp/ai/AI.cpp
-	d3xp/ai/AI_events.cpp
-	d3xp/ai/AI_pathing.cpp
-	d3xp/ai/AI_Vagary.cpp
-	d3xp/gamesys/DebugGraph.cpp
-	d3xp/gamesys/Class.cpp
-	d3xp/gamesys/Event.cpp
-	d3xp/gamesys/SaveGame.cpp
-	d3xp/gamesys/SysCmds.cpp
-	d3xp/gamesys/SysCvar.cpp
-	d3xp/gamesys/TypeInfo.cpp
-	d3xp/anim/Anim.cpp
-	d3xp/anim/Anim_Blend.cpp
-	d3xp/anim/Anim_Import.cpp
-	d3xp/anim/Anim_Testmodel.cpp
-	d3xp/script/Script_Compiler.cpp
-	d3xp/script/Script_Interpreter.cpp
-	d3xp/script/Script_Program.cpp
-	d3xp/script/Script_Thread.cpp
-	d3xp/physics/Clip.cpp
-	d3xp/physics/Force.cpp
-	d3xp/physics/Force_Constant.cpp
-	d3xp/physics/Force_Drag.cpp
-	d3xp/physics/Force_Field.cpp
-	d3xp/physics/Force_Spring.cpp
-	d3xp/physics/Physics.cpp
-	d3xp/physics/Physics_AF.cpp
-	d3xp/physics/Physics_Actor.cpp
-	d3xp/physics/Physics_Base.cpp
-	d3xp/physics/Physics_Monster.cpp
-	d3xp/physics/Physics_Parametric.cpp
-	d3xp/physics/Physics_Player.cpp
-	d3xp/physics/Physics_RigidBody.cpp
-	d3xp/physics/Physics_Static.cpp
-	d3xp/physics/Physics_StaticMulti.cpp
-	d3xp/physics/Push.cpp
-	d3xp/Grabber.cpp
-	d3xp/physics/Force_Grab.cpp
+    d3xp/bc_actoricon.cpp
+    d3xp/bc_acropoint.cpp
+    d3xp/bc_airlock.cpp
+    d3xp/bc_airlock_accumulator.cpp
+    d3xp/bc_aloe.cpp
+    d3xp/bc_asteroid.cpp
+    d3xp/bc_baffler.cpp
+    d3xp/bc_bananapeel.cpp
+    d3xp/bc_beaconlogic.cpp
+    d3xp/bc_bloodbag.cpp
+    d3xp/bc_bossmonster.cpp
+    d3xp/bc_bossspawnpoint.cpp
+    d3xp/bc_camerasplice.cpp
+    d3xp/bc_carepackage.cpp
+    d3xp/bc_cargohide.cpp
+    d3xp/bc_cat.cpp
+    d3xp/bc_catcage.cpp
+    d3xp/bc_chembomb.cpp
+    d3xp/bc_cryointerior.cpp
+    d3xp/bc_cryospawn.cpp
+    d3xp/bc_damagejet.cpp
+    d3xp/bc_diagnosticbox.cpp
+    d3xp/bc_doorbarricade.cpp
+    d3xp/bc_dozerbot.cpp
+    d3xp/bc_dozerhatch.cpp
+    d3xp/bc_drinkingfountain.cpp
+    d3xp/bc_duper.cpp
+    d3xp/bc_dynatip.cpp
+    d3xp/bc_electricalbox.cpp
+    d3xp/bc_elevatorcable.cpp
+    d3xp/bc_elevatorcable_space.cpp
+    d3xp/bc_empgrenade.cpp
+    d3xp/bc_enemyspawnpoint.cpp
+    d3xp/bc_engineer.cpp
+    d3xp/bc_envirospawner.cpp
+    d3xp/bc_escapepod.cpp
+    d3xp/bc_exteriorstrut.cpp
+    d3xp/bc_fireattachment.cpp
+    d3xp/bc_fireball.cpp
+    d3xp/bc_flyingbarrel.cpp
+    d3xp/bc_foldingchair.cpp
+    d3xp/bc_food.cpp
+    d3xp/bc_frobcube.cpp
+    d3xp/bc_ftl.cpp
+    d3xp/bc_glasspiece.cpp
+    d3xp/bc_grabring.cpp
+    d3xp/bc_gunner.cpp
+    d3xp/bc_hackgrenade.cpp
+    d3xp/bc_handdryer.cpp
+    d3xp/bc_handsanitizer.cpp
+    d3xp/bc_hazardpipe.cpp
+    d3xp/bc_healthstation.cpp
+    d3xp/bc_idletask.cpp
+    d3xp/bc_infomap.cpp
+    d3xp/bc_infoscreen.cpp
+    d3xp/bc_infostation.cpp
+    d3xp/bc_interestpoint.cpp
+    d3xp/bc_itembox.cpp
+    d3xp/bc_jockeybreakable.cpp
+    d3xp/bc_key.cpp
+    d3xp/bc_keypad.cpp
+    d3xp/bc_landmine.cpp
+    d3xp/bc_lever.cpp
+    d3xp/bc_librarian.cpp
+    d3xp/bc_lifeboat.cpp
+    d3xp/bc_lifeboat_catpod.cpp
+    d3xp/bc_lighter.cpp
+    d3xp/bc_lostandfound.cpp
+    d3xp/bc_lostandfound_monitor.cpp
+    d3xp/bc_maintpanel.cpp
+    d3xp/bc_manifeststation.cpp
+    d3xp/bc_mech.cpp
+    d3xp/bc_meta.cpp
+    d3xp/bc_mushroom.cpp
+    d3xp/bc_notewall.cpp
+    d3xp/bc_nudgepoint.cpp
+    d3xp/bc_oxygenbubble.cpp
+    d3xp/bc_oxygenstation.cpp
+    d3xp/bc_pa_control.cpp
+    d3xp/bc_pepperbag.cpp
+    d3xp/bc_pirateship.cpp
+    d3xp/bc_radio.cpp
+    d3xp/bc_radiocheckin.cpp
+    d3xp/bc_radiowall.cpp
+    d3xp/bc_refinery.cpp
+    d3xp/bc_repairbot.cpp
+    d3xp/bc_repairpatrol.cpp
+    d3xp/bc_sabotagelever.cpp
+    d3xp/bc_sabotagepoint.cpp
+    d3xp/bc_sabotageshutdown.cpp
+    d3xp/bc_searchnode.cpp
+    d3xp/bc_securitystation.cpp
+    d3xp/bc_seekerball.cpp
+    d3xp/bc_seekergrenade.cpp
+    d3xp/bc_shower.cpp
+    d3xp/bc_signalkit.cpp
+    d3xp/bc_sink.cpp
+    d3xp/bc_skullsaver.cpp
+    d3xp/bc_smokegrenade.cpp
+    d3xp/bc_soap.cpp
+    d3xp/bc_sonar.cpp
+    d3xp/bc_spearbot.cpp
+    d3xp/bc_spearprojectile.cpp
+    d3xp/bc_supplystation.cpp
+    d3xp/bc_tablet.cpp
+    d3xp/bc_teleportpuck.cpp
+    d3xp/bc_tnt.cpp
+    d3xp/bc_toilet.cpp
+    d3xp/bc_trashairlock.cpp
+    d3xp/bc_trashchute.cpp
+    d3xp/bc_trashcube.cpp
+    d3xp/bc_trashcuber.cpp
+    d3xp/bc_trashexit.cpp
+    d3xp/bc_trashfish.cpp
+    d3xp/bc_trashfish_hive.cpp
+    d3xp/bc_trigger_confinedarea.cpp
+    d3xp/bc_trigger_deodorant.cpp
+    d3xp/bc_trigger_gascloud.cpp
+    d3xp/bc_trigger_healcloud.cpp
+    d3xp/bc_trigger_sneeze.cpp
+    d3xp/bc_turret.cpp
+    d3xp/bc_tutorialstation.cpp
+    d3xp/bc_upgradecargo.cpp
+    d3xp/bc_vacuumspline.cpp
+    d3xp/bc_vendingmachine.cpp
+    d3xp/bc_ventdoor.cpp
+    d3xp/bc_ventpeek.cpp
+    d3xp/bc_vomanager.cpp
+    d3xp/bc_walkietalkie.cpp
+    d3xp/bc_wallitem.cpp
+    d3xp/bc_wallspeaker.cpp
+    d3xp/bc_windowseal.cpp
+    d3xp/bc_windowshutter.cpp
+    d3xp/bc_wiregrenade.cpp
+    d3xp/sw_skycontroller.cpp
+
+    # -----------------------------------------------------------------
+    #  Core engine files (the ones that were referenced with the
+    #  $(ProjectDir)\..\..\neo\d3xp\… path in the vcxproj)
+    # -----------------------------------------------------------------
+    d3xp/AF.cpp
+    d3xp/AFEntity.cpp
+    d3xp/Actor.cpp
+    d3xp/Camera.cpp
+    d3xp/Entity.cpp
+    d3xp/BrittleFracture.cpp
+    d3xp/Fx.cpp
+    d3xp/GameEdit.cpp
+    d3xp/Game_local.cpp
+    d3xp/Game_network.cpp
+    d3xp/Item.cpp
+    d3xp/IK.cpp
+    d3xp/Light.cpp
+    d3xp/Misc.cpp
+    d3xp/Mover.cpp
+    d3xp/Moveable.cpp
+    d3xp/MultiplayerGame.cpp
+    d3xp/Player.cpp
+    d3xp/PlayerIcon.cpp
+    d3xp/PlayerView.cpp
+    d3xp/Projectile.cpp
+    d3xp/Pvs.cpp
+    d3xp/SecurityCamera.cpp
+    d3xp/SmokeParticles.cpp
+    d3xp/Sound.cpp
+    d3xp/Target.cpp
+    d3xp/Trigger.cpp
+    d3xp/Weapon.cpp
+    d3xp/WorldSpawn.cpp
+
+    # -----------------------------------------------------------------
+    #  AI subsystem
+    # -----------------------------------------------------------------
+    d3xp/ai/AAS.cpp
+    d3xp/ai/AAS_debug.cpp
+    d3xp/ai/AAS_pathing.cpp
+    d3xp/ai/AAS_routing.cpp
+    d3xp/ai/AI.cpp
+    d3xp/ai/AI_events.cpp
+    d3xp/ai/AI_pathing.cpp
+    d3xp/ai/AI_Vagary.cpp
+
+    # -----------------------------------------------------------------
+    #  Game‑system files (gamesys)
+    # -----------------------------------------------------------------
+    d3xp/gamesys/DebugGraph.cpp
+    d3xp/gamesys/Class.cpp
+    d3xp/gamesys/Event.cpp
+    d3xp/gamesys/SaveGame.cpp
+    d3xp/gamesys/SysCmds.cpp
+    d3xp/gamesys/SysCvar.cpp
+    d3xp/gamesys/TypeInfo.cpp
+
+    # -----------------------------------------------------------------
+    #  Animation subsystem
+    # -----------------------------------------------------------------
+    d3xp/anim/Anim.cpp
+    d3xp/anim/Anim_Blend.cpp
+    d3xp/anim/Anim_Import.cpp
+    d3xp/anim/Anim_Testmodel.cpp
+
+    # -----------------------------------------------------------------
+    #  Script subsystem
+    # -----------------------------------------------------------------
+    d3xp/script/Script_Compiler.cpp
+    d3xp/script/Script_Interpreter.cpp
+    d3xp/script/Script_Program.cpp
+    d3xp/script/Script_Thread.cpp
+
+    # -----------------------------------------------------------------
+    #  Physics subsystem (all files under d3xp/physics)
+    # -----------------------------------------------------------------
+    d3xp/physics/Clip.cpp
+    d3xp/physics/Force.cpp
+    d3xp/physics/Force_Constant.cpp
+    d3xp/physics/Force_Drag.cpp
+    d3xp/physics/Force_Field.cpp
+    d3xp/physics/Force_Spring.cpp
+    d3xp/physics/Physics.cpp
+    d3xp/physics/Physics_AF.cpp
+    d3xp/physics/Physics_Actor.cpp
+    d3xp/physics/Physics_Base.cpp
+    d3xp/physics/Physics_Monster.cpp
+    d3xp/physics/Physics_Parametric.cpp
+    d3xp/physics/Physics_Player.cpp
+    d3xp/physics/Physics_RigidBody.cpp
+    d3xp/physics/Physics_Static.cpp
+    d3xp/physics/Physics_StaticMulti.cpp
+    d3xp/physics/Push.cpp
+    d3xp/Grabber.cpp
+    d3xp/physics/Force_Grab.cpp
 )
 
 set(src_core
@@ -703,6 +884,7 @@ endif()
 
 include_directories(${CMAKE_BINARY_DIR})
 include_directories(${CMAKE_SOURCE_DIR})
+include_directories(d3xp)
 
 add_library(idlib STATIC ${src_idlib})
 if (AROS)
@@ -731,6 +913,7 @@ if(CORE)
 
 	target_link_libraries(${DHEWM3BINARY}
 		idlib
+		d3xp
 		${OPENAL_LIBRARY}
 		${VORBISFILE_LIBRARIES}
 		${VORBIS_LIBRARIES}
@@ -787,7 +970,7 @@ if(D3XP)
 		add_executable(d3xp sys/aros/dll/dllglue.c ${src_d3xp})
 		set_target_properties(d3xp PROPERTIES OUTPUT_NAME "d3xp.aros-${AROS_ARCH}")
 	else()
-		add_library(d3xp SHARED ${src_d3xp})
+		add_library(d3xp STATIC ${src_d3xp})
 	endif()
 	set_target_properties(d3xp PROPERTIES PREFIX "")
 	set_target_properties(d3xp PROPERTIES COMPILE_DEFINITIONS "GAME_DLL;_D3XP;CTF")

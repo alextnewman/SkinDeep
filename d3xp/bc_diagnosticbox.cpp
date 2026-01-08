@@ -8,7 +8,7 @@
 //#include "Moveable.h"
 //#include "trigger.h"
 \
-#include "ai\AI.h"
+#include "ai/AI.h"
 #include "WorldSpawn.h"
 #include "framework/DeclEntityDef.h"
 

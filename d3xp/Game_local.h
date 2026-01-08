@@ -881,7 +881,6 @@ public:
 	void					TestTimedFunc(const idCmdArgs& args);
 	//BC PUBLIC end
 
-
 private:
 	const static int		INITIAL_SPAWN_COUNT = 1;
 

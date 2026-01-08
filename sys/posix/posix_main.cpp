@@ -154,8 +154,8 @@ void Sys_Quit(void) {
 Sys_Mkdir
 ================
 */
-void Sys_Mkdir( const char *path ) {
-	mkdir(path, 0777);
+int Sys_Mkdir( const char *path ) {
+	return mkdir(path, 0777);
 }
 
 /*

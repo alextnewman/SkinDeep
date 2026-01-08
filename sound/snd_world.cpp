@@ -643,8 +643,10 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 			sprintf(listenerStr, "ListenerEffect: %d (Gain: %f) -- ", listenerEffect, invBlendFactor);
 			sprintf(lerpStr, "LerpEffect: %d (Gain: %f)\n", lerpEffect, lerpBlendFactor);
 
+#ifdef _WIN32
 			OutputDebugString(listenerStr);
 			OutputDebugString(lerpStr);
+#endif
 		}
 		
 

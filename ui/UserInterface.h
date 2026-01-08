@@ -130,6 +130,12 @@ public:
 
 	virtual	const char *		GetGroup() const = 0;
 	virtual	void				SetGroup( const char * newId ) = 0;
+	
+	static idUserInterface* FindGui( const char *guiName,
+                                     bool autosave = true,
+                                     bool uniqued  = false,
+                                     bool shared   = false,
+                                     bool *owned   = nullptr );
 };
 
 
@@ -186,65 +192,112 @@ protected:
 
 extern idUserInterfaceManager *	uiManager;
 
-struct idUserInterfacePtr // holds the params that creates a gui, which can be used later to reconstruct autosaves
+struct idUserInterfacePtr
 {
-	idUserInterfacePtr(const char* _name, bool _autosave, bool _uniqued, bool _shared) :
-		name(_name), autosave(_autosave), uniqued(_uniqued), shared(_shared) {
-	}
+    // ----------------------------------------------------------------
+    //  Construction
+    // ----------------------------------------------------------------
+    explicit idUserInterfacePtr( const char *guiName,
+                                 bool _autosave = true,
+                                 bool _uniqued  = false,
+                                 bool _shared   = false )
+        : name( guiName )
+        , autosave( _autosave )
+        , uniqued ( _uniqued )
+        , shared  ( _shared )
+        , ui      ( nullptr )
+    {
+    }
 
-	idUserInterface* operator=(idUserInterfacePtr& uiPtr) { return uiPtr.GetUI(); }
+    // ----------------------------------------------------------------
+    //  Implicit conversion to a raw pointer – the way the engine uses it
+    // ----------------------------------------------------------------
+    operator idUserInterface*() const { return GetUI(); }
 
+    // ----------------------------------------------------------------
+    //  Explicit getter – two overloads (const / non‑const)
+    // ----------------------------------------------------------------
+    /** const overload – does **not** modify the wrapper, therefore it must
+        call the private loading routine without recursing. */
+    idUserInterface* GetUI() const
+    {
+        // The const overload cannot modify `ui`, so it has to delegate to a
+        // const‑correct helper that does the loading but returns a *const*
+        // pointer.  We use a mutable cache (see below) to store the result.
+        return mutable_this()->GetUI();   // forward to the non‑const version
+    }
 
-	operator idUserInterface*() const { return GetUI(); }
+    /** non‑const overload – does the real work (lazy loading). */
+    idUserInterface* GetUI()
+    {
+        if ( ui == nullptr && !name.IsEmpty() )
+        {
+            // uiManager is a global pointer supplied by the engine.
+            // The last argument (`&owned`) tells the manager whether the UI
+            // should be considered “owned” by this wrapper.
+            ui = uiManager->FindGui( name, autosave, uniqued, shared, &owned );
+        }
+        return ui;
+    }
 
+    // ----------------------------------------------------------------
+    //  Serialization – unchanged, except that we now guarantee that
+    //  `ui` is either a valid pointer or nullptr.
+    // ----------------------------------------------------------------
+    void WriteToSaveGame( idSaveGame *savefile ) const
+    {
+        savefile->WriteBool( ui != nullptr );
+        if ( ui )
+        {
+            savefile->WriteString( name );
+            savefile->WriteBool( autosave );
+            savefile->WriteBool( uniqued );
+            savefile->WriteBool( shared );
+            savefile->WriteBool( owned );
+        }
+    }
 
-	idUserInterface* GetUI() const {
-		return GetUI();
-	}
+    void ReadFromSaveGame( idRestoreGame *savefile )
+    {
+        bool bExists;
+        savefile->ReadBool( bExists );
+        savefile->ReadString( name );
+        savefile->ReadBool( autosave );
+        savefile->ReadBool( uniqued );
+        savefile->ReadBool( shared );
+        savefile->ReadBool( owned );
 
-	idUserInterface* GetUI()
-	{
-		if (!name.IsEmpty())
-		{
-			ui = uiManager->FindGui(name, autosave, uniqued, shared, &owned);
-			return ui;
-		}
-		return nullptr;
-	}
+        // When we read a saved game we do **not** automatically recreate the UI.
+        // The pointer stays nullptr until someone actually calls GetUI().
+        ui = nullptr;
+    }
 
-	virtual void WriteToSaveGame(idSaveGame* savefile) const
-	{
-		savefile->WriteBool( ui != nullptr );
-		if (ui)
-		{
-			savefile->WriteString(name);
-			savefile->WriteBool(autosave);
-			savefile->WriteBool(uniqued);
-			savefile->WriteBool(shared);
-			savefile->WriteBool(owned);
-		}
-	}
-	
-	virtual void ReadFromSaveGame(idRestoreGame* savefile)
-	{
-		bool bExists;
-		savefile->ReadBool( bExists );
-		savefile->ReadString(name);
-		savefile->ReadBool(autosave);
-		savefile->ReadBool(uniqued);
-		savefile->ReadBool(shared);
-		savefile->ReadBool(owned);
-	}
+    // ----------------------------------------------------------------
+    //  *** DO NOT IMPLEMENT AN ASSIGNMENT OPERATOR THAT RETURNS A POINTER ***
+    //  The default copy/move semantics generated by the compiler are fine
+    //  for this POD‑like type.  If you really need an explicit operator,
+    //  make it return a reference to *this*.
+    // ----------------------------------------------------------------
+    // idUserInterfacePtr& operator=( const idUserInterfacePtr& ) = default;
+    // idUserInterfacePtr& operator=( idUserInterfacePtr&& ) = default;
 
-	// construct/findgui params
-	idStr name = idStr();
-	bool autosave = true;
-	bool uniqued = false;
-	bool shared = false;
-	bool owned = false;
+    // ----------------------------------------------------------------
+    //  Data members – same as before
+    // ----------------------------------------------------------------
+    idStr   name   = idStr();   // GUI name
+    bool    autosave = true;
+    bool    uniqued  = false;
+    bool    shared   = false;
+    bool    owned    = false;   // set by FindGui
 
-	// holder vals
-	idUserInterface * ui = nullptr;
+    // The actual UI pointer – lazily filled by GetUI().
+    mutable idUserInterface *ui = nullptr;
+
+private:
+    // Helper to cast away const‑ness for the const overload.
+    // This is safe because GetUI() does not modify any observable state
+    // except the mutable cache.
+    idUserInterfacePtr* mutable_this() const { return const_cast<idUserInterfacePtr*>( this ); }
 };
 
 #endif /* !__USERINTERFACE_H__ */

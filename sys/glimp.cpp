@@ -446,7 +446,7 @@ void GLimp_GrabInput(int flags) {
 
 // blendo eric: added window active code workaround
 bool GLimp_WindowActive() {
-#if _WIN64
+#if defined(SDL_VIDEO_DRIVER_WINDOWS)
 	SDL_SysWMinfo sysWmInfo;
 	SDL_VERSION(&sysWmInfo.version);
 	SDL_GetWindowWMInfo(window, &sysWmInfo);
@@ -454,7 +454,7 @@ bool GLimp_WindowActive() {
 	auto wnd = GetForegroundWindow();
 	return sdlWindow == wnd;
 #else // this doesn't work atm, sdl isn't getting updated state during transitions
-	return (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0);
+	return ((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0);
 #endif
 }
 

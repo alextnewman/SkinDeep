@@ -2736,6 +2736,7 @@ idCommonLocal::InitSIMD
 */
 void idCommonLocal::InitSIMD( void ) {
 
+#ifdef _WIN32
 	//3-25-2025: when we initialize OpenGL it calls wglChoosePixelFormat which ultimately calls some functions in the dll that do require SSE 4.1
 	if (SDL_HasSSE41() == SDL_FALSE)
 	{
@@ -2743,6 +2744,7 @@ void idCommonLocal::InitSIMD( void ) {
 		MessageBox(NULL, errorMsg.c_str(), "Fatal Error", MB_OK | MB_ICONERROR);
 		exit(1);
 	}
+#endif
 
 	idSIMD::InitProcessor( "doom", com_forceGenericSIMD.GetBool() );
 	com_forceGenericSIMD.ClearModified();

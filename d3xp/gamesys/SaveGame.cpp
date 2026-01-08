@@ -252,7 +252,7 @@ void SG_DumpStack() {
 }
 #endif
 
-void SG_Warn( const char* fmt, ... ) id_attribute((format(printf,2,3))) {
+void SG_Warn( const char* fmt, ... ) id_attribute((format(printf,1,2))) {
 	va_list args;
 	va_start(args, fmt);
 
@@ -270,7 +270,7 @@ void SG_Warn( const char* fmt, ... ) id_attribute((format(printf,2,3))) {
 	va_end(args);
 }
 
-void SG_Error( const char *fmt, ... ) id_attribute((format(printf,2,3))) {
+void SG_Error( const char *fmt, ... ) id_attribute((format(printf,1,2))) {
 	va_list args;
 	va_start(args, fmt);
 
@@ -287,11 +287,13 @@ void SG_Error( const char *fmt, ... ) id_attribute((format(printf,2,3))) {
 }
 
 
-void SG_Print( const char *fmt, ... ) id_attribute((format(printf,2,3))) {
-	va_list args;
-	va_start(args, fmt);
-	gameLocal.Printf(fmt, args);
-	va_end(args);
+void SG_Print( const char *fmt, ... ) id_attribute((format(printf,1,2))) {
+    va_list args;
+    char    buf[MAX_STRING_CHARS];        // same size the engine already uses
+    va_start( args, fmt );
+    idStr::vsnPrintf( buf, sizeof( buf ), fmt, args );
+    va_end( args );
+    common->Printf( "%s", buf );
 }
 
 /*
@@ -1639,19 +1641,18 @@ void idSaveGame::WriteMatX(idMatX& mat) {
 	WriteFloatArr(mat.ToFloatPtr(),  mat.GetDimension());
 }
 
-void idSaveGame::WriteFloatArr( const float * arr, int num ) {
-	WriteInt(num);
-
-	int size = num * sizeof(float);
-	float * fArr;
-	fArr = (float*)_malloca( size );
-	memcpy(fArr, arr, size);
-
-	LittleRevBytes( fArr, sizeof(float), num );
-
-	file->Write( fArr, size );
-
-	WriteCheckType(SG_CHECK_ANGLES);
+void idSaveGame::WriteFloatArr( const float * arr, int num )
+{
+    WriteInt( num );
+    if (num == 0) {                     // nothing else to do for an empty array
+        WriteCheckType( SG_CHECK_ANGLES );
+        return;
+    }
+    std::vector<float> tmp( static_cast<std::size_t>(num) );
+    std::memcpy( tmp.data(), arr, static_cast<std::size_t>(num) * sizeof(float) );
+    LittleRevBytes( tmp.data(), sizeof(float), num );
+    file->Write( tmp.data(), static_cast<std::size_t>(num) * sizeof(float) );
+    WriteCheckType( SG_CHECK_ANGLES );
 }
 
 void idSaveGame::WriteListObject(idList<idEntity*>& list) {

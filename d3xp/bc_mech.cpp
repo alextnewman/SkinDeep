@@ -314,7 +314,7 @@ void idMech::Think(void)
 		// Check for reload finished
 		if ( playerWeaponReloadFinishTime > 0.0f && gameLocal.time > playerWeaponReloadFinishTime )
 		{
-			playerClip = Min( playerAmmo, playerClipSize );
+			playerClip = std::ranges::min( playerAmmo, playerClipSize );
 			playerAmmo -= playerClipSize;
 			playerAmmo = Max( 0, playerAmmo );
 			playerWeaponReloadFinishTime = -1.0f;
