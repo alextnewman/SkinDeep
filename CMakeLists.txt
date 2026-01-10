@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 2.6 FATAL_ERROR)
-project(dhewm3)
+project(skindeep)
 
 # TODO
 
@@ -36,7 +36,7 @@ include(CheckCXXCompilerFlag)
 include(GNUInstallDirs OPTIONAL RESULT_VARIABLE GNUINSTALLDIRS)
 
 option(CORE			"Build the core" ON)
-option(D3XP			"Build the d3xp game code" ON)
+option(D3XP			"Build the d3xp game code" OFF)
 option(DEDICATED	"Build the dedicated server" OFF)
 option(ONATIVE		"Optimize for the host CPU" OFF)
 option(SDL2			"Use SDL2 instead of SDL1.2" ON)
@@ -252,10 +252,9 @@ if (NOT STEAM)
 endif()
 
 #blendo uses these globally?
-if (D3XP)
-	add_definitions(-D_D3XP)
-endif()
-
+add_definitions(-D_D3XP)
+add_definitions(-DCTF)
+	
 set(CMAKE_CXX_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
 set(CMAKE_CXX_FLAGS_RELEASE ${CMAKE_C_FLAGS_RELEASE})
 set(CMAKE_CXX_FLAGS_RELWITHDEBINFO ${CMAKE_C_FLAGS_RELWITHDEBINFO})
@@ -547,8 +546,26 @@ set(src_idlib
 )
 
 set(src_d3xp
-    d3xp/bc_actoricon.cpp
+    # ------------------------------------------------------------------
+    #  d3xp (game code)
+    # ------------------------------------------------------------------
+    d3xp/Actor.cpp
+    d3xp/AF.cpp
+    d3xp/AFEntity.cpp
+    d3xp/ai/AAS.cpp
+    d3xp/ai/AAS_debug.cpp
+    d3xp/ai/AAS_pathing.cpp
+    d3xp/ai/AAS_routing.cpp
+    d3xp/ai/AI.cpp
+    d3xp/ai/AI_events.cpp
+    d3xp/ai/AI_pathing.cpp
+    d3xp/ai/AI_Vagary.cpp
+    d3xp/anim/Anim.cpp
+    d3xp/anim/Anim_Blend.cpp
+    d3xp/anim/Anim_Import.cpp
+    d3xp/anim/Anim_Testmodel.cpp
     d3xp/bc_acropoint.cpp
+    d3xp/bc_actoricon.cpp
     d3xp/bc_airlock.cpp
     d3xp/bc_airlock_accumulator.cpp
     d3xp/bc_aloe.cpp
@@ -564,6 +581,7 @@ set(src_d3xp
     d3xp/bc_cargohide.cpp
     d3xp/bc_cat.cpp
     d3xp/bc_catcage.cpp
+    d3xp/bc_catpod_interior.cpp
     d3xp/bc_chembomb.cpp
     d3xp/bc_cryointerior.cpp
     d3xp/bc_cryospawn.cpp
@@ -572,6 +590,7 @@ set(src_d3xp
     d3xp/bc_doorbarricade.cpp
     d3xp/bc_dozerbot.cpp
     d3xp/bc_dozerhatch.cpp
+    d3xp/bc_doorbarricade.cpp
     d3xp/bc_drinkingfountain.cpp
     d3xp/bc_duper.cpp
     d3xp/bc_dynatip.cpp
@@ -599,6 +618,7 @@ set(src_d3xp
     d3xp/bc_handsanitizer.cpp
     d3xp/bc_hazardpipe.cpp
     d3xp/bc_healthstation.cpp
+    d3xp/bc_highlighter.cpp
     d3xp/bc_idletask.cpp
     d3xp/bc_infomap.cpp
     d3xp/bc_infoscreen.cpp
@@ -615,7 +635,6 @@ set(src_d3xp
     d3xp/bc_lifeboat_catpod.cpp
     d3xp/bc_lighter.cpp
     d3xp/bc_lostandfound.cpp
-    d3xp/bc_lostandfound_monitor.cpp
     d3xp/bc_maintpanel.cpp
     d3xp/bc_manifeststation.cpp
     d3xp/bc_mech.cpp
@@ -650,6 +669,8 @@ set(src_d3xp
     d3xp/bc_sonar.cpp
     d3xp/bc_spearbot.cpp
     d3xp/bc_spearprojectile.cpp
+    d3xp/bc_spectatetimeline.cpp
+    d3xp/bc_spectatenode.cpp
     d3xp/bc_supplystation.cpp
     d3xp/bc_tablet.cpp
     d3xp/bc_teleportpuck.cpp
@@ -675,99 +696,46 @@ set(src_d3xp
     d3xp/bc_ventdoor.cpp
     d3xp/bc_ventpeek.cpp
     d3xp/bc_vomanager.cpp
+    d3xp/bc_vrvisor.cpp
     d3xp/bc_walkietalkie.cpp
     d3xp/bc_wallitem.cpp
     d3xp/bc_wallspeaker.cpp
     d3xp/bc_windowseal.cpp
     d3xp/bc_windowshutter.cpp
     d3xp/bc_wiregrenade.cpp
-    d3xp/sw_skycontroller.cpp
-
-    # -----------------------------------------------------------------
-    #  Core engine files (the ones that were referenced with the
-    #  $(ProjectDir)\..\..\neo\d3xp\… path in the vcxproj)
-    # -----------------------------------------------------------------
-    d3xp/AF.cpp
-    d3xp/AFEntity.cpp
-    d3xp/Actor.cpp
+    d3xp/BrittleFracture.cpp
     d3xp/Camera.cpp
     d3xp/Entity.cpp
-    d3xp/BrittleFracture.cpp
     d3xp/Fx.cpp
     d3xp/GameEdit.cpp
-    d3xp/Game_local.cpp
-    d3xp/Game_network.cpp
-    d3xp/Item.cpp
-    d3xp/IK.cpp
-    d3xp/Light.cpp
-    d3xp/Misc.cpp
-    d3xp/Mover.cpp
-    d3xp/Moveable.cpp
-    d3xp/MultiplayerGame.cpp
-    d3xp/Player.cpp
-    d3xp/PlayerIcon.cpp
-    d3xp/PlayerView.cpp
-    d3xp/Projectile.cpp
-    d3xp/Pvs.cpp
-    d3xp/SecurityCamera.cpp
-    d3xp/SmokeParticles.cpp
-    d3xp/Sound.cpp
-    d3xp/Target.cpp
-    d3xp/Trigger.cpp
-    d3xp/Weapon.cpp
-    d3xp/WorldSpawn.cpp
-
-    # -----------------------------------------------------------------
-    #  AI subsystem
-    # -----------------------------------------------------------------
-    d3xp/ai/AAS.cpp
-    d3xp/ai/AAS_debug.cpp
-    d3xp/ai/AAS_pathing.cpp
-    d3xp/ai/AAS_routing.cpp
-    d3xp/ai/AI.cpp
-    d3xp/ai/AI_events.cpp
-    d3xp/ai/AI_pathing.cpp
-    d3xp/ai/AI_Vagary.cpp
-
-    # -----------------------------------------------------------------
-    #  Game‑system files (gamesys)
-    # -----------------------------------------------------------------
-    d3xp/gamesys/DebugGraph.cpp
     d3xp/gamesys/Class.cpp
+    d3xp/gamesys/DebugGraph.cpp
     d3xp/gamesys/Event.cpp
     d3xp/gamesys/SaveGame.cpp
     d3xp/gamesys/SysCmds.cpp
     d3xp/gamesys/SysCvar.cpp
     d3xp/gamesys/TypeInfo.cpp
-
-    # -----------------------------------------------------------------
-    #  Animation subsystem
-    # -----------------------------------------------------------------
-    d3xp/anim/Anim.cpp
-    d3xp/anim/Anim_Blend.cpp
-    d3xp/anim/Anim_Import.cpp
-    d3xp/anim/Anim_Testmodel.cpp
-
-    # -----------------------------------------------------------------
-    #  Script subsystem
-    # -----------------------------------------------------------------
-    d3xp/script/Script_Compiler.cpp
-    d3xp/script/Script_Interpreter.cpp
-    d3xp/script/Script_Program.cpp
-    d3xp/script/Script_Thread.cpp
-
-    # -----------------------------------------------------------------
-    #  Physics subsystem (all files under d3xp/physics)
-    # -----------------------------------------------------------------
+    d3xp/Game_local.cpp
+    d3xp/Game_network.cpp
+    d3xp/Grabber.cpp
+    d3xp/IK.cpp
+    d3xp/Item.cpp
+    d3xp/Light.cpp
+    d3xp/Misc.cpp
+    d3xp/Moveable.cpp
+    d3xp/Mover.cpp
+    d3xp/MultiplayerGame.cpp
+    d3xp/nullutilities.cpp
     d3xp/physics/Clip.cpp
     d3xp/physics/Force.cpp
     d3xp/physics/Force_Constant.cpp
     d3xp/physics/Force_Drag.cpp
     d3xp/physics/Force_Field.cpp
+    d3xp/physics/Force_Grab.cpp
     d3xp/physics/Force_Spring.cpp
     d3xp/physics/Physics.cpp
-    d3xp/physics/Physics_AF.cpp
     d3xp/physics/Physics_Actor.cpp
+    d3xp/physics/Physics_AF.cpp
     d3xp/physics/Physics_Base.cpp
     d3xp/physics/Physics_Monster.cpp
     d3xp/physics/Physics_Parametric.cpp
@@ -776,9 +744,218 @@ set(src_d3xp
     d3xp/physics/Physics_Static.cpp
     d3xp/physics/Physics_StaticMulti.cpp
     d3xp/physics/Push.cpp
-    d3xp/Grabber.cpp
-    d3xp/physics/Force_Grab.cpp
+    d3xp/Player.cpp
+    d3xp/PlayerIcon.cpp
+    d3xp/PlayerView.cpp
+    d3xp/Projectile.cpp
+    d3xp/Pvs.cpp
+    d3xp/script/Script_Compiler.cpp
+    d3xp/script/Script_Interpreter.cpp
+    d3xp/script/Script_Program.cpp
+    d3xp/script/Script_Thread.cpp
+    d3xp/SecurityCamera.cpp
+    d3xp/SmokeParticles.cpp
+    d3xp/Sound.cpp
+    d3xp/sw_skycontroller.cpp
+    d3xp/Target.cpp
+    d3xp/Trigger.cpp
+    d3xp/Weapon.cpp
+    d3xp/WorldSpawn.cpp
+
+    # ------------------------------------------------------------------
+    #  framework (core engine)
+    # ------------------------------------------------------------------
+    framework/miniz/miniz.c
+    framework/minizip/ioapi.c                     # compiled as C (see property below)
+    framework/minizip/unzip.cpp
+    framework/CVarSystem.cpp
+    framework/CmdSystem.cpp
+    framework/Common.cpp
+    framework/Compressor.cpp
+    framework/Console.cpp
+    framework/DemoFile.cpp
+    framework/DeclAF.cpp
+    framework/DeclEntityDef.cpp
+    framework/DeclFX.cpp
+    framework/DeclManager.cpp
+    framework/DeclParticle.cpp
+    framework/DeclPDA.cpp
+    framework/DeclSkin.cpp
+    framework/DeclTable.cpp
+    framework/EditField.cpp
+    framework/EventLoop.cpp
+    framework/File.cpp
+    framework/FileSystem.cpp
+    framework/KeyInput.cpp
+    framework/UsercmdGen.cpp
+    framework/Session_menu.cpp
+    framework/Session.cpp
+
+    # ------------------------------------------------------------------
+    #  async sub‑module (networking)
+    # ------------------------------------------------------------------
+    framework/async/AsyncClient.cpp
+    framework/async/AsyncNetwork.cpp
+    framework/async/AsyncServer.cpp
+    framework/async/MsgChannel.cpp
+    framework/async/NetworkSystem.cpp
+    framework/async/ServerScan.cpp
+
+    # ------------------------------------------------------------------
+    #  collision model (cm)
+    # ------------------------------------------------------------------
+    cm/CollisionModel_contacts.cpp
+    cm/CollisionModel_contents.cpp
+    cm/CollisionModel_debug.cpp
+    cm/CollisionModel_files.cpp
+    cm/CollisionModel_load.cpp
+    cm/CollisionModel_rotate.cpp
+    cm/CollisionModel_trace.cpp
+    cm/CollisionModel_translate.cpp
+
+    # ------------------------------------------------------------------
+    #  renderer
+    # ------------------------------------------------------------------
+    renderer/draw_glsl.cpp
+    renderer/Font.cpp
+    renderer/Cinematic.cpp
+    renderer/GuiModel.cpp
+    renderer/Image_files.cpp
+    renderer/Image_init.cpp
+    renderer/Image_load.cpp
+    renderer/Image_process.cpp
+    renderer/Image_program.cpp
+    renderer/Interaction.cpp
+    renderer/Material.cpp
+    renderer/MegaTexture.cpp
+    renderer/Model.cpp
+    renderer/ModelDecal.cpp
+    renderer/ModelManager.cpp
+    renderer/ModelOverlay.cpp
+    renderer/Model_beam.cpp
+    renderer/Model_ase.cpp
+    renderer/Model_liquid.cpp
+    renderer/Model_lwo.cpp
+    renderer/Model_ma.cpp
+    renderer/Model_md3.cpp
+    renderer/Model_md5.cpp
+    renderer/Model_prt.cpp
+    renderer/Model_sprite.cpp
+    renderer/RenderEntity.cpp
+    renderer/RenderSystem.cpp
+    renderer/RenderSystem_init.cpp
+    renderer/RenderWorld.cpp
+    renderer/RenderWorld_demo.cpp
+    renderer/RenderWorld_load.cpp
+    renderer/RenderWorld_portals.cpp
+    renderer/VertexCache.cpp
+    renderer/draw_common.cpp
+    renderer/tr_backend.cpp
+    renderer/tr_deform.cpp
+    renderer/tr_font.cpp
+    renderer/tr_guisurf.cpp
+    renderer/tr_light.cpp
+    renderer/tr_lightrun.cpp
+    renderer/tr_main.cpp
+    renderer/tr_orderIndexes.cpp
+    renderer/tr_polytope.cpp
+    renderer/tr_render.cpp
+    renderer/tr_rendertools.cpp
+    renderer/tr_shadowbounds.cpp
+    renderer/tr_stencilshadow.cpp
+    renderer/tr_subview.cpp
+    renderer/tr_trace.cpp
+    renderer/tr_trisurf.cpp
+    renderer/tr_turboshadow.cpp
+
+    # ------------------------------------------------------------------
+    #  sound subsystem
+    # ------------------------------------------------------------------
+    sound/snd_cache.cpp
+    sound/snd_decoder.cpp
+    sound/snd_efxfile.cpp
+    sound/snd_emitter.cpp
+    sound/snd_shader.cpp
+    sound/snd_system.cpp
+    sound/snd_wavefile.cpp
+    sound/snd_world.cpp
+
+    # ------------------------------------------------------------------
+    #  UI subsystem
+    # ------------------------------------------------------------------
+    ui/BindWindow.cpp
+    ui/ChoiceWindow.cpp
+    ui/DeviceContext.cpp
+    ui/EditWindow.cpp
+    ui/FieldWindow.cpp
+    ui/GameBearShootWindow.cpp
+    ui/GameBustOutWindow.cpp
+    ui/GameSSDWindow.cpp
+    ui/GuiScript.cpp
+    ui/ListGUI.cpp
+    ui/ListWindow.cpp
+    ui/MarkerWindow.cpp
+    ui/RegExp.cpp
+    ui/RenderWindow.cpp
+    ui/SimpleWindow.cpp
+    ui/SliderWindow.cpp
+    ui/UserInterface.cpp
+    ui/Window.cpp
+    ui/Winvar.cpp
+
+    # ------------------------------------------------------------------
+    #  tools – map compiler (dmap) & AAS compiler
+    # ------------------------------------------------------------------
+    tools/compilers/dmap/dmap.cpp
+    tools/compilers/dmap/facebsp.cpp
+    tools/compilers/dmap/gldraw.cpp
+    tools/compilers/dmap/glfile.cpp
+    tools/compilers/dmap/leakfile.cpp
+    tools/compilers/dmap/map.cpp
+    tools/compilers/dmap/optimize.cpp
+    tools/compilers/dmap/output.cpp
+    tools/compilers/dmap/portals.cpp
+    tools/compilers/dmap/shadowopt3.cpp
+    tools/compilers/dmap/tritjunction.cpp
+    tools/compilers/dmap/tritools.cpp
+    tools/compilers/dmap/ubrush.cpp
+    tools/compilers/dmap/usurface.cpp
+
+    tools/compilers/aas/AASBuild.cpp
+    tools/compilers/aas/AASBuild_file.cpp
+    tools/compilers/aas/AASBuild_gravity.cpp
+    tools/compilers/aas/AASBuild_ledge.cpp
+    tools/compilers/aas/AASBuild_merge.cpp
+    tools/compilers/aas/AASCluster.cpp
+    tools/compilers/aas/AASFile.cpp
+    tools/compilers/aas/AASFile_optimize.cpp
+    tools/compilers/aas/AASFile_sample.cpp
+    tools/compilers/aas/AASReach.cpp
+    tools/compilers/aas/AASFileManager.cpp
+    tools/compilers/aas/Brush.cpp
+    tools/compilers/aas/BrushBSP.cpp
+
+    # ------------------------------------------------------------------
+    #  other tooling
+    # ------------------------------------------------------------------
+    tools/compilers/roqvq/NSBitmapImageRep.cpp
+    tools/compilers/roqvq/codec.cpp
+    tools/compilers/roqvq/roq.cpp
+    tools/compilers/roqvq/roqParam.cpp
+    tools/compilers/renderbump/renderbump.cpp
+
+    # ------------------------------------------------------------------
+    #  Sys‑level code
+    # ------------------------------------------------------------------
+    sys/cpu.cpp
+    sys/threads.cpp
+    sys/events.cpp
+    sys/sys_local.cpp
 )
+
+# glob glob glob
+file(GLOB_RECURSE SKINDEEP_HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/**/*.h")
+
 
 set(src_core
 	${src_renderer}
@@ -905,15 +1082,16 @@ if(CORE)
 		${src_core}
 		${src_sys_base}
 		${src_sys_core}
+		${src_d3xp} #monolithic
+		${SKINDEEP_HEADERS}
 	)
 
-	set_target_properties(${DHEWM3BINARY} PROPERTIES COMPILE_DEFINITIONS "__DOOM_DLL__")
+	#set_target_properties(${DHEWM3BINARY} PROPERTIES COMPILE_DEFINITIONS "__DOOM_DLL__")
 	set_target_properties(${DHEWM3BINARY} PROPERTIES LINK_FLAGS "${ldflags}")
 	set_target_properties(${DHEWM3BINARY} PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${PROJECT_SOURCE_DIR}/sys/osx/Info.plist)
 
 	target_link_libraries(${DHEWM3BINARY}
 		idlib
-		d3xp
 		${OPENAL_LIBRARY}
 		${VORBISFILE_LIBRARIES}
 		${VORBIS_LIBRARIES}
@@ -970,7 +1148,7 @@ if(D3XP)
 		add_executable(d3xp sys/aros/dll/dllglue.c ${src_d3xp})
 		set_target_properties(d3xp PROPERTIES OUTPUT_NAME "d3xp.aros-${AROS_ARCH}")
 	else()
-		add_library(d3xp STATIC ${src_d3xp})
+		add_library(d3xp SHARED ${src_d3xp})
 	endif()
 	set_target_properties(d3xp PROPERTIES PREFIX "")
 	set_target_properties(d3xp PROPERTIES COMPILE_DEFINITIONS "GAME_DLL;_D3XP;CTF")

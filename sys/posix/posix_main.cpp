@@ -44,6 +44,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "framework/FileSystem.h"
 #include "framework/KeyInput.h"
 #include "framework/EditField.h"
+#include "renderer/tr_local.h"
 #include "sys/sys_local.h"
 
 #include "sys/posix/posix_public.h"
@@ -814,4 +815,22 @@ void Sys_Error(const char *error, ...) {
 	Sys_Printf( "\n" );
 
 	Posix_Exit( EXIT_FAILURE );
+}
+
+/*
+==========
+Sys_Access
+==========
+*/
+int Sys_Access( const char *path, SYS_ACCESS_MODE mode ) {
+    return access(path, mode);
+}
+
+/*
+==============
+Sys_IsWindowActive
+==============
+*/
+bool Sys_IsWindowActive( void ) {
+    return GLimp_WindowActive();
 }
